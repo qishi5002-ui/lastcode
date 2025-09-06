@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>XeinStore - Digital Game Codes</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Segoe UI', system-ui, sans-serif; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh; color:#222; }
+.header { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding:1rem 0; box-shadow:0 2px 20px rgba(0,0,0,0.1); position:sticky; top:0; z-index:100; }
+.nav { max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; padding:0 2rem; }
+.logo { font-size:1.6rem; font-weight:700; background:linear-gradient(45deg,#667eea,#764ba2); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.cart-btn { background:#667eea; color:#fff; border:none; padding:.6rem 1rem; border-radius:20px; cursor:pointer; font-weight:600; display:flex; gap:.5rem; align-items:center;}
+.cart-count { background:#ff4757; color:white; border-radius:50%; padding:.15rem .45rem; font-size:.8rem; }
+.container { max-width:1200px; margin:1.5rem auto; padding:1rem; }
+.hero { text-align:center; color:white; margin-bottom:1.5rem; }
+.hero h1 { font-size:2.4rem; text-shadow:2px 2px 4px rgba(0,0,0,0.25); margin-bottom:.3rem; }
+.products-grid { display:grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap:1.25rem; }
+.product-card { background: rgba(255,255,255,0.95); border-radius:12px; overflow:hidden; box-shadow:0 8px 25px rgba(0,0,0,0.08); transition:transform .18s; }
+.product-card:hover { transform: translateY(-6px); }
+.product-image { height:150px; display:flex; align-items:center; justify-content:center; font-size:3rem; color:white; background: linear-gradient(45deg,#667eea,#764ba2); }
+.product-info { padding:1rem; }
+.product-title { font-weight:700; color:#2d3748; margin-bottom:.35rem; }
+.product-platform { color:#667eea; margin-bottom:.6rem; }
+.duration-selector select { width:100%; padding:.45rem; border-radius:6px; border:1px solid #e6eef8; margin-bottom:.5rem; }
+.duration-price { color:#667eea; font-weight:700; margin-bottom:.6rem; }
+.add-to-cart { width:100%; padding:.6rem; border-radius:8px; background:#667eea; color:white; border:none; cursor:pointer; font-weight:700; }
+
+/* Cart Sidebar */
+.cart-sidebar { position: fixed; right: -420px; top: 0; width: 420px; height: 100vh; background: white; box-shadow: -5px 0 20px rgba(0,0,0,.12); transition: right .28s; z-index:900; overflow-y:auto; }
+.cart-sidebar.open { right: 0; }
+.cart-header { padding:1rem; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; }
+.close-cart { background:none; border:none; font-size:1.3rem; cursor:pointer; }
+.cart-items { padding:1rem; }
+.cart-item { display:flex; justify-content:space-between; gap:10px; padding:.75rem 0; border-bottom:1px solid #f1f3f5; align-items:center; }
+.cart-total { padding:1rem; border-top:2px solid #eee; font-weight:800; font-size:1.05rem; }
+.checkout-btn { width:100%; padding:1rem; border-radius:10px; background:#00d4aa; color:white; border:none; font-weight:800; cursor:pointer; margin-top:.8rem; }
+
+/* Checkout Page */
+#checkout-page { display:none; max-width:720px; margin:2rem auto; background:white; padding:1rem; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.1); }
+#checkout-page h2 { margin-bottom:1rem; }
+#checkout-products { margin-bottom:1rem; }
+input[type="text"] { width:100%; padding:.6rem; border-radius:8px; border:1px solid #e6edf7; margin-bottom:.6rem; }
+
+/* Receipt Page */
+#receipt-page { display:none; max-width:720px; margin:2rem auto; background:white; padding:1rem; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.1); }
+#receipt-page h2 { margin-bottom:1rem; }
+#receipt-items { margin-bottom:1rem; }
+
+/* Recent Purchase */
+#recent-purchase { position: fixed; bottom: 20px; left:20px; background: rgba(0,0,0,0.8); color:white; padding:1rem; border-radius:8px; min-width:220px; font-size:.9rem; z-index:10000; }
+
+@media(max-width:900px){
+    .cart-sidebar { width:100%; right:-100%; }
+    .cart-sidebar.open { right:0; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+    <nav class="nav">
+        <div class="logo">🎮 XeinStore</div>
+        <div style="display:flex; gap:.6rem; align-items:center;">
+            <button class="cart-btn" onclick="toggleCart()">Cart <span class="cart-count" id="cart-count">0</span></button>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="hero">
+        <h1>Digital Game Codes</h1>
+        <p>Instant delivery • USDT (TRC20) • Best prices</p>
+    </div>
+
+    <div class="products-grid" id="products-grid"></div>
+</main>
+
+<!-- Cart Sidebar -->
+<aside class="cart-sidebar" id="cart-sidebar">
+    <div class="cart-header">
+        <h3>Shopping Cart</h3>
+        <button class="close-cart" onclick="toggleCart()">×</button>
+    </div>
+    <div class="cart-items" id="cart-items">
+        <p style="text-align:center; color:#666; padding:2rem;">Your cart is empty</p>
+    </div>
+    <div class="cart-total" id="cart-total" style="display:none;">Total: $0.00</div>
+    <div style="padding:1rem;">
+        <button id="checkout-btn" class="checkout-btn" style="display:none;" onclick="goToCheckout()">Proceed to Checkout</button>
+    </div>
+</aside>
+
+<!-- Checkout Page -->
+<div id="checkout-page">
+    <h2>Checkout</h2>
+    <p>Wallet Address: <strong>TEwKbkNdXqvNUG951nYTCRF6UjLGBn7pqc</strong></p>
+    <div id="checkout-products"></div>
+    <input type="text" id="telegram-username" placeholder="Your Telegram Username (e.g., @username)" />
+    <p><strong>NOTE:</strong> Please be reminded to screenshot your crypto payment.</p>
+    <button class="checkout-btn" onclick="confirmPayment()">I Paid</button>
+    <button class="checkout-btn" style="background:#ff4757;" onclick="cancelCheckout()">Cancel</button>
+</div>
+
+<!-- Receipt Page -->
+<div id="receipt-page">
+    <h2>Receipt</h2>
+    <div id="receipt-items"></div>
+    <p id="receipt-total"></p>
+    <p id="receipt-username"></p>
+    <p>Status: Awaiting Verification</p>
+    <p><strong>NOTE:</strong> Please send BOTH screenshots of your crypto payment and your receipt to @cocomelonqueen</p>
+</div>
+
+<!-- Recent Purchase Notification -->
+<div id="recent-purchase"></div>
+
+<script>
+// ---------- CONFIG ----------
+const TRON_ADDRESS = "TEwKbkNdXqvNUG951nYTCRF6UjLGBn7pqc";
+const products = [
+    { id:1, title:"Xein Pubg Key", platform:"Digital Key", pricing:{"1_day":5,"3_days":8,"7_days":12,"30_days":23}, icon:"🎯" },
+    { id:2, title:"Xein Delta Force Key", platform:"Digital Key", pricing:{"1_day":4,"3_days":7,"7_days":11,"30_days":22}, icon:"⚡" }
+];
+let cart = [];
+
+// ---------- RENDER PRODUCTS ----------
+function renderProducts(){
+    const grid = document.getElementById('products-grid');
+    grid.innerHTML='';
+    products.forEach(product=>{
+        let optionsHTML='';
+        for(const [key,price] of Object.entries(product.pricing)){
+            if(key==="14_days") continue; // remove 14 days if existed
+            const label = key.replace(/_/g,' ').replace(/\b\w/g,l=>l.toUpperCase());
+            optionsHTML+=`<option value="${key}">${label} - $${price}</option>`;
+        }
+        const card=document.createElement('div');
+        card.className='product-card';
+        card.innerHTML=`
+            <div class="product-image">${product.icon}</div>
+            <div class="product-info">
+                <div class="product-title">${product.title}</div>
+                <div class="product-platform">${product.platform}</div>
+                <div class="duration-selector">
+                    <select id="duration-${product.id}" onchange="updatePrice(${product.id})">
+                        ${optionsHTML}
+                    </select>
+                    <div class="duration-price" id="price-${product.id}">$${product.pricing["1_day"]} USDT</div>
+                </div>
+                <button class="add-to-cart" onclick="addToCart(${product.id})">Add to Cart</button>
+            </div>`;
+        grid.appendChild(card);
+    });
+}
+function updatePrice(productId){
+    const select=document.getElementById(`duration-${productId}`);
+    const priceDisplay=document.getElementById(`price-${productId}`);
+    const product=products.find(p=>p.id===productId);
+    priceDisplay.textContent=`$${product.pricing[select.value]} USDT`;
+}
+<script>
+    // ---------- Cart logic ----------
+    let cart = [];
+
+    function addToCart(productId) {
+        const product = products.find(p => p.id === productId);
+        const select = document.getElementById(`duration-${productId}`);
+        const selectedDuration = select.value;
+        const price = product.pricing[selectedDuration].price;
+
+        const existing = cart.find(i => i.id === productId && i.selectedDuration === selectedDuration);
+        if (existing) existing.quantity++;
+        else cart.push({ id: product.id, title: product.title, selectedDuration, durationLabel: select.options[select.selectedIndex].text, price, quantity: 1 });
+
+        updateCartUI();
+        showNotification('Added to cart ✅');
+    }
+
+    function updateCartUI() {
+        const cartCount = document.getElementById('cart-count');
+        const cartItems = document.getElementById('cart-items');
+        const cartTotalEl = document.getElementById('cart-total');
+        const checkoutBtn = document.getElementById('checkout-btn');
+
+        const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
+        const totalPrice = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+
+        cartCount.textContent = totalItems;
+
+        if (cart.length === 0) {
+            cartItems.innerHTML = '<p style="text-align:center;color:#666;padding:2rem;">Your cart is empty</p>';
+            cartTotalEl.style.display = 'none';
+            checkoutBtn.style.display = 'none';
+        } else {
+            let html = '';
+            for (const item of cart) {
+                html += `
+                    <div class="cart-item">
+                        <div style="flex:1;">
+                            <div style="font-weight:700;">${item.title}</div>
+                            <div style="font-size:.9rem;color:#666;">${item.durationLabel}</div>
+                            <div style="font-size:.9rem;color:#667eea;">$${item.price} each x${item.quantity}</div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:.4rem;">
+                            <button onclick="decreaseQty(${item.id},'${item.selectedDuration}')" style="padding:.35rem .5rem;">−</button>
+                            <button onclick="increaseQty(${item.id},'${item.selectedDuration}')" style="padding:.35rem .5rem;">+</button>
+                            <button onclick="removeFromCart(${item.id},'${item.selectedDuration}')" style="background:#ff4757;color:white;border:none;border-radius:6px;padding:.35rem .5rem;cursor:pointer;">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }
+            cartItems.innerHTML = html;
+            cartTotalEl.style.display = 'block';
+            cartTotalEl.textContent = `Total: $${totalPrice.toFixed(2)} USDT`;
+            checkoutBtn.style.display = 'block';
+        }
+    }
+
+    function decreaseQty(id, dur) {
+        const idx = cart.findIndex(i => i.id === id && i.selectedDuration === dur);
+        if (idx > -1) {
+            cart[idx].quantity = Math.max(1, cart[idx].quantity - 1);
+            updateCartUI();
+        }
+    }
+
+    function increaseQty(id, dur) {
+        const idx = cart.findIndex(i => i.id === id && i.selectedDuration === dur);
+        if (idx > -1) {
+            cart[idx].quantity++;
+            updateCartUI();
+        }
+    }
+
+    function removeFromCart(id, dur) {
+        cart = cart.filter(i => !(i.id === id && i.selectedDuration === dur));
+        updateCartUI();
+    }
+
+    // ---------- Checkout ----------
+    function openCheckoutModal() {
+        if (cart.length === 0) { alert('Cart is empty.'); return; }
+        document.getElementById('checkout-modal').classList.add('open');
+        renderOrderSummary();
+    }
+
+    function closeCheckoutModal() {
+        document.getElementById('checkout-modal').classList.remove('open');
+        document.getElementById('payment-pane').style.display = 'none';
+        document.getElementById('after-paid').style.display = 'none';
+    }
+
+    function renderOrderSummary() {
+        const el = document.getElementById('order-summary');
+        let html = '<div style="font-weight:800;margin-bottom:.5rem;">Order Summary</div>';
+        const items = cart.map(i => `<div style="display:flex;justify-content:space-between;"><div>${i.title} (${i.durationLabel}) x${i.quantity}</div><div>$${(i.price * i.quantity).toFixed(2)}</div></div>`).join('');
+        const total = cart.reduce((s, i) => s + i.price * i.quantity, 0).toFixed(2);
+        html += items;
+        html += `<div style="border-top:1px dashed #eee;margin-top:.6rem;padding-top:.6rem;font-weight:800;display:flex;justify-content:space-between;"> <div>Total</div><div>$${total} USDT</div></div>`;
+        el.innerHTML = html;
+    }
+
+    function preparePayment() {
+        const telegram = document.getElementById('buyer-telegram').value.trim();
+        if (!telegram) { alert('Please enter your Telegram username.'); return; }
+
+        document.getElementById('wallet-address').textContent = TRON_ADDRESS;
+        document.getElementById('payment-pane').style.display = 'block';
+        document.getElementById('upload-screenshot').style.display = 'block';
+
+        generateReceiptObject(telegram);
+    }
+
+    function generateReceiptObject(telegram) {
+        const orderId = 'XSN' + Date.now();
+        const timestamp = new Date().toISOString();
+        const items = cart.map(i => ({ id: i.id, title: i.title, duration: i.durationLabel, quantity: i.quantity, unitPrice: i.price, lineTotal: (i.price * i.quantity) }));
+        const total = items.reduce((s, i) => s + i.lineTotal, 0);
+        const receipt = { orderId, timestamp, telegram, items, total, walletAddress: TRON_ADDRESS, network: "Tron (TRC20)", status: "awaiting_payment" };
+        window.currentReceipt = receipt;
+
+        showReceiptSnippet(receipt);
+    }
+
+    function showReceiptSnippet(receipt) {
+        const pane = document.getElementById('order-summary');
+        const extra = document.createElement('div');
+        extra.style.marginTop = '.6rem';
+        extra.innerHTML = `<div style="font-size:.95rem;"><strong>Order ID:</strong> ${receipt.orderId}<br><strong>Telegram:</strong> ${receipt.telegram}</div>`;
+        pane.appendChild(extra);
+    }
+
+    function markAsPaid() {
+        if (!window.currentReceipt) return alert('No order found.');
+        window.currentReceipt.status = 'paid_pending_verification';
+        // Redirect to receipt page
+        localStorage.setItem('currentReceipt', JSON.stringify(window.currentReceipt));
+        window.location.href = 'receipt.html';
+    }
+
+    // ---------- Recent purchase notification ----------
+    const randomUsernames = ["gamer01","dragon_king","crypto_queen","xproplayer","speedster","ninja_cat","techwiz","playerX","dark_shadow","luckystar"];
+    function showRecentPurchase() {
+        const notif = document.createElement('div');
+        notif.className = 'notification';
+        const user = randomUsernames[Math.floor(Math.random() * randomUsernames.length)];
+        const product = products[Math.floor(Math.random() * products.length)];
+        const durationKeys = Object.keys(product.pricing);
+        const duration = durationKeys[Math.floor(Math.random() * durationKeys.length)].replace('_',' ');
+        const minutesAgo = Math.floor(Math.random()*59)+1;
+        notif.textContent = `${user} bought ${product.title} (${duration}) ${minutesAgo} minutes ago`;
+        notif.style.bottom = '20px';
+        notif.style.left = '20px';
+        notif.style.top = 'auto';
+        document.body.appendChild(notif);
+        setTimeout(() => { notif.remove(); }, 10000);
+    }
+    setInterval(showRecentPurchase, 5000); // every 5 seconds
+</script>
